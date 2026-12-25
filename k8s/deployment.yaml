@@ -1,4 +1,3 @@
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -17,8 +16,8 @@ spec:
     spec:
       containers:
         - name: wisecow
-          image: wisecow:v1
-          imagePullPolicy: IfNotPresent
+          image: ghcr.io/rasika0068/wisecow-kubernetes-deployment:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 4499
           resources:
