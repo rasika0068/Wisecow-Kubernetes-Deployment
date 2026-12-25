@@ -1,5 +1,4 @@
-
-name: Wisecow CI - Build and Push
+name: Wisecow CI-CD Pipeline
 
 on:
   push:
@@ -7,27 +6,55 @@ on:
       - main
   workflow_dispatch:
 
-permissions:
-  contents: read
-  packages: write
+permissions: {}
 
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      packages: write
+
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Set lowercase image name
-        run: echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY,,}" >> $GITHUB_ENV
-
-      - name: Login to GitHub Container Registry
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Login to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Build Docker image
-        run: docker build -t $IMAGE_NAME:latest .
+        run: |
+          docker build \
+            -t ghcr.io/rasika0068/wisecow-kubernetes-deployment:latest \
+            -t ghcr.io/rasika0068/wisecow-kubernetes-deployment:${GITHUB_SHA} .
 
-      - name: Push Docker image
-        run: docker push $IMAGE_NAME:latest
+      - name: Push Docker images
+        run: |
+          docker push ghcr.io/rasika0068/wisecow-kubernetes-deployment:latest
+          docker push ghcr.io/rasika0068/wisecow-kubernetes-deployment:${GITHUB_SHA}
 
+  deploy-to-kubernetes:
+    needs: build-and-push
+    runs-on: self-hosted
+
+    if: github.repository == 'rasika0068/Wisecow-Kubernetes-Deployment' && github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check Kubernetes connection
+        run: kubectl get nodes
+
+      - name: Deploy new image to Kubernetes
+        run: |
+          kubectl set image deployment/wisecow \
+            wisecow=ghcr.io/rasika0068/wisecow-kubernetes-deployment:${GITHUB_SHA}
+
+      - name: Verify deployment
+        run: |
+          kubectl rollout status deployment/wisecow --timeout=180s
+          kubectl get pods
+          kubectl get services
