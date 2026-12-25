@@ -105,7 +105,9 @@ Enable Ingress:
 
 Create the Kubernetes TLS Secret:
 
-    kubectl create secret tls wisecow-tls --cert=tls.crt --key=tls.key
+    kubectl create secret tls wisecow-tls \
+  --cert=certs/tls.crt \
+  --key=certs/tls.key
 
 Apply Ingress:
 
@@ -147,3 +149,5 @@ Rasika Vasule
 GitHub: https://github.com/rasika0068
 
 Project Repository: https://github.com/rasika0068/Wisecow-Kubernetes-Deployment
+```
+
